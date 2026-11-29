@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -805,6 +806,7 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
             val ink = textColor.copy(alpha = 0.18f)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onSizeChanged { viewportPx = it.height.toFloat() }) {
                 val inkEnd = remember(strokes) { inkBottom(strokes) }
+                val viewH = maxHeight
                 val minH = maxOf(maxHeight, (maxOf(inkEnd, imagesBottom(images)) + 180f).dp)
                 Column(Modifier.fillMaxSize().verticalScroll(scrollState, enabled = !penActive)) {
                     // Nền giấy nằm trong vùng cuộn nên dòng kẻ cuộn cùng chữ.
@@ -814,7 +816,7 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
                         else -> rowPx / 2
                     }
                     val offsetY = if (checklist) rowPx - 1f else lineStepPx * 0.86f
-                    Box(Modifier.fillMaxWidth().heightIn(min = minH).paper(paper, step, offsetY, ink, with(density) { maxHeight.toPx() })) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = minH).paper(paper, step, offsetY, ink, with(density) { viewH.toPx() })) {
                         if (checklist) {
                             val items = parseChecklist(content)
                             fun update(list: List<CheckItem>) {
