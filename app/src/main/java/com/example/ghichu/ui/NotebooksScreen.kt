@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ghichu.*
+import com.example.ghichu.R
 
 @Composable
 fun NotebooksScreen(vm: NotesViewModel) {

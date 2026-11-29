@@ -260,10 +260,12 @@ fun InkThumbnail(ink: String, modifier: Modifier = Modifier) {
         val s = minOf(size.width / bw, size.height / bh, 1.5f)
         val ox = (size.width - bw * s) / 2
         val oy = (size.height - bh * s) / 2
+        val tx = -b[0].dp.toPx()
+        val ty = -b[1].dp.toPx()
         withTransform({
             translate(ox, oy)
             scale(s, s, pivot = Offset.Zero)
-            translate(-b[0].dp.toPx(), -b[1].dp.toPx())
+            translate(tx, ty)
         }) {
             strokes.forEach { drawInk(it.tool, it.color, it.width, it.pts, auto) }
         }

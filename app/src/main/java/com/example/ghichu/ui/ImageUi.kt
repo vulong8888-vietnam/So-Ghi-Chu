@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.ghichu.PageImage
+import com.example.ghichu.decodeImages
 import com.example.ghichu.PageImages
 import com.example.ghichu.R
 import kotlinx.coroutines.Dispatchers

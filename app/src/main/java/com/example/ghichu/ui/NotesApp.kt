@@ -70,6 +70,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ghichu.*
+import com.example.ghichu.R
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Calendar
