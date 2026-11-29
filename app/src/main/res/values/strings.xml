@@ -130,4 +130,16 @@
     <string name="image_failed">Could not add the photo</string>
     <string name="crop_title">Crop photo</string>
     <string name="crop_apply">Crop</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_color">Theme color</string>
+    <string name="mode_system">System</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="theme_dynamic">Wallpaper colors</string>
+    <string name="theme_purple">Purple</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_green">Green</string>
+    <string name="theme_orange">Orange</string>
+    <string name="theme_pink">Pink</string>
+    <string name="theme_gray">Gray</string>
 </resources>

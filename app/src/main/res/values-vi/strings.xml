@@ -129,4 +129,16 @@
     <string name="image_failed">Không thể thêm ảnh</string>
     <string name="crop_title">Cắt ảnh</string>
     <string name="crop_apply">Cắt</string>
+    <string name="appearance">Giao diện</string>
+    <string name="theme_color">Màu giao diện</string>
+    <string name="mode_system">Theo hệ thống</string>
+    <string name="mode_light">Sáng</string>
+    <string name="mode_dark">Tối</string>
+    <string name="theme_dynamic">Theo màu hình nền</string>
+    <string name="theme_purple">Tím</string>
+    <string name="theme_blue">Xanh dương</string>
+    <string name="theme_green">Xanh lá</string>
+    <string name="theme_orange">Cam</string>
+    <string name="theme_pink">Hồng</string>
+    <string name="theme_gray">Xám</string>
 </resources>

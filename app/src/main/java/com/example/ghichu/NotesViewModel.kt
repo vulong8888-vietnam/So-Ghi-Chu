@@ -26,6 +26,13 @@ class NotesViewModel(app: Application) : AndroidViewModel(app) {
     private var currentPosition = 0L
     private var lastDeleted: Note? = null
 
+    // ---- Giao diện (màu chủ đề, sáng / tối)
+    private val appearancePrefs = app.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+    val themeIndex = MutableStateFlow(appearancePrefs.getInt("theme", 0))
+    val themeMode = MutableStateFlow(appearancePrefs.getInt("mode", 0))
+    fun setTheme(i: Int) { themeIndex.value = i; appearancePrefs.edit().putInt("theme", i).apply() }
+    fun setThemeMode(m: Int) { themeMode.value = m; appearancePrefs.edit().putInt("mode", m).apply() }
+
     // ---- Sao lưu đám mây
     val showBackup = MutableStateFlow(false)
     val backup = MutableStateFlow(BackupPrefs.read(app))

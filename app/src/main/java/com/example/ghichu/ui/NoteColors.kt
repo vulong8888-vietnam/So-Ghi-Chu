@@ -2,7 +2,6 @@ package com.example.ghichu.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -29,7 +28,7 @@ const val COLOR_COUNT = 7
 @Composable
 fun noteColor(index: Int, fallback: Color): Color {
     if (index !in 1..COLOR_COUNT) return fallback
-    return Color((if (isSystemInDarkTheme()) dark else LIGHT_NOTE_COLORS)[index - 1])
+    return Color((if (LocalDark.current) dark else LIGHT_NOTE_COLORS)[index - 1])
 }
 
 /** Hàng chọn màu, tự giãn đều theo bề rộng. */

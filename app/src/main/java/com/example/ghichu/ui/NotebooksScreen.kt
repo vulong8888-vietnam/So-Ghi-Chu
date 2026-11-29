@@ -38,6 +38,12 @@ fun NotebooksScreen(vm: NotesViewModel) {
     val list by vm.notebooks.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Notebook?>(null) }
+    var showAppearance by remember { mutableStateOf(false) }
+    val themeIndex by vm.themeIndex.collectAsStateWithLifecycle()
+    val themeMode by vm.themeMode.collectAsStateWithLifecycle()
+    if (showAppearance) {
+        AppearanceDialog(themeIndex, themeMode, vm::setTheme, vm::setThemeMode) { showAppearance = false }
+    }
     var deleteTarget by remember { mutableStateOf<Notebook?>(null) }
     val searchQuery by vm.globalQuery.collectAsStateWithLifecycle()
     val hits by vm.searchResults.collectAsStateWithLifecycle()
@@ -65,6 +71,7 @@ fun NotebooksScreen(vm: NotesViewModel) {
                     stringResource(R.string.notebooks_title), Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
                 )
+                IconButton({ showAppearance = true }) { Text("🎨", style = MaterialTheme.typography.titleLarge) }
                 IconButton({ vm.showBackup.value = true }) {
                     Icon(Icons.Default.Settings, stringResource(R.string.backup_title))
                 }

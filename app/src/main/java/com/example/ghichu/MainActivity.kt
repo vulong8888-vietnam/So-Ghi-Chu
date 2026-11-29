@@ -5,7 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import android.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ghichu.ui.resolveDark
 import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -22,7 +28,17 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { NotesTheme { NotesApp(vm) } }
+        setContent {
+            val theme by vm.themeIndex.collectAsStateWithLifecycle()
+            val mode by vm.themeMode.collectAsStateWithLifecycle()
+            val dark = resolveDark(mode)
+            // Thanh trạng thái / điều hướng: biểu tượng sáng hay tối cho khớp với giao diện đã chọn.
+            LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            NotesTheme(theme, mode) { NotesApp(vm) }
+        }
         if (savedInstanceState == null) handle(intent)
 
         // Trong sổ đã khóa: chặn chụp màn hình và ẩn hình xem trước ở màn hình đa nhiệm.

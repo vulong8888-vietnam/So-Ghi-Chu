@@ -58,3 +58,5 @@ keytool -genkeypair -v -keystore release.jks -alias ghichu -keyalg RSA -keysize 
 base64 -w0 release.jks > keystore.b64      # macOS: base64 -i release.jks -o keystore.b64
 ```
 Trong repo: Settings → Secrets and variables → Actions → thêm 4 secret: `KEYSTORE_BASE64` (nội dung keystore.b64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (ví dụ ghichu), `KEY_PASSWORD`. Hãy tự giữ kỹ tệp release.jks; mất khóa thì không cập nhật đè được bản đã cài. Không đưa release.jks lên GitHub.
+
+Giao diện: nhấn 🎨 ở màn hình danh sách sổ → chọn Sáng / Tối / Theo hệ thống và màu giao diện (theo hình nền Android 12+, Tím, Xanh dương, Xanh lá, Cam, Hồng, Xám). Màu nền, thẻ và màu nhấn đổi theo.
