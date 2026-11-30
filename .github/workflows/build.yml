@@ -1,5 +1,6 @@
 name: Build APK
 
+# Chạy mỗi khi đẩy code lên nhánh chính, mở pull request, hoặc bấm "Run workflow" thủ công.
 on:
   push:
     branches: [main, master]
@@ -17,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Chấp nhận giấy phép Android SDK
+      - name: Chấp nhận giấy phép Android SDK (SDK đã có sẵn trên máy chủ)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
@@ -25,14 +26,7 @@ jobs:
           gradle-version: 8.9
 
       - name: Build debug APK
-        run: |
-          set -o pipefail
-          gradle assembleDebug --console=plain 2>&1 | tee build.log
-
-      - name: Tóm tắt lỗi
-        if: failure()
-        run: |
-          grep -E "^e: |What went wrong" -A2 build.log | head -300
+        run: gradle assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
