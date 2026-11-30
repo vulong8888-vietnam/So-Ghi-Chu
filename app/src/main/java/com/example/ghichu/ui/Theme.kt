@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.ghichu.R
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -23,6 +26,24 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+
+/** Bo góc lớn, mềm mại. */
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(32.dp)
+)
+
+/** Chữ gọn: tiêu đề đậm, khít hơn một chút. */
+private val base = Typography()
+val AppTypography = Typography(
+    headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    bodyLarge = base.bodyLarge.copy(lineHeight = 26.sp),
+    labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Medium)
+)
 
 /** Đang dùng giao diện tối không (theo lựa chọn của người dùng hoặc theo hệ thống). */
 val LocalDark = staticCompositionLocalOf { false }
@@ -96,7 +117,7 @@ fun NotesTheme(themeIndex: Int = THEME_DYNAMIC, mode: Int = MODE_SYSTEM, content
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else scheme(THEMES[if (themeIndex in 1 until THEMES.size) themeIndex else 1], dark)
     CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(colorScheme = colors, content = content)
+        MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes, content = content)
     }
 }
 

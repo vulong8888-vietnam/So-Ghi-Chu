@@ -24,6 +24,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -65,29 +67,22 @@ fun NotebooksScreen(vm: NotesViewModel) {
         topBar = {
             Column(Modifier.statusBarsPadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(16.dp, 8.dp, 8.dp, 8.dp),
+                Modifier.fillMaxWidth().padding(20.dp, 12.dp, 16.dp, 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     stringResource(R.string.notebooks_title), Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineLarge
                 )
-                IconButton({ showAppearance = true }) { Text("🎨", style = MaterialTheme.typography.titleLarge) }
-                IconButton({ vm.showBackup.value = true }) {
+                FilledTonalIconButton({ showAppearance = true }) { Text("🎨") }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalIconButton({ vm.showBackup.value = true }) {
                     Icon(Icons.Default.Settings, stringResource(R.string.backup_title))
                 }
             }
-            OutlinedTextField(
-                value = searchQuery, onValueChange = vm::setGlobalQuery,
-                modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp),
-                placeholder = { Text(stringResource(R.string.search_all_hint)) },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) IconButton({ vm.setGlobalQuery("") }) {
-                        Icon(Icons.Default.Close, stringResource(R.string.clear))
-                    }
-                },
-                singleLine = true
+            SearchPill(
+                searchQuery, vm::setGlobalQuery, stringResource(R.string.search_all_hint), { vm.setGlobalQuery("") },
+                Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp)
             )
             }
         },
@@ -108,9 +103,9 @@ fun NotebooksScreen(vm: NotesViewModel) {
         } else {
             LazyVerticalGrid(
                 GridCells.Fixed(2), Modifier.fillMaxSize().padding(pad),
-                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 100.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(list, key = { it.notebook.id }) { info ->
                     NotebookCard(
@@ -169,54 +164,56 @@ private fun NotebookCard(
     val cover = noteColor(nb.color, MaterialTheme.colorScheme.primaryContainer)
     var menu by remember { mutableStateOf(false) }
     Card(
-        Modifier.fillMaxWidth().aspectRatio(0.8f).clickable(onClick = onOpen),
+        Modifier.fillMaxWidth().aspectRatio(0.85f).clickable(onClick = onOpen),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = cover)
     ) {
-        Row(Modifier.fillMaxSize()) {
-            // gáy sổ
-            Box(Modifier.fillMaxHeight().width(10.dp).background(Color.Black.copy(alpha = 0.15f)))
-            Column(Modifier.weight(1f).padding(12.dp, 12.dp, 4.dp, 12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Text(
-                        nb.name, Modifier.weight(1f).padding(top = 4.dp),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                        maxLines = 4, overflow = TextOverflow.Ellipsis
-                    )
-                    Box {
-                        IconButton({ menu = true }, Modifier.size(32.dp)) {
-                            Icon(Icons.Default.MoreVert, stringResource(R.string.more))
-                        }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.edit_notebook)) },
-                                onClick = { menu = false; onEdit() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(if (nb.locked) R.string.unlock_notebook else R.string.lock_notebook)) },
-                                onClick = { menu = false; onToggleLock() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.export_pdf)) },
-                                onClick = { menu = false; onExport() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.delete)) },
-                                onClick = { menu = false; onDelete() }
-                            )
-                        }
+        Column(Modifier.fillMaxSize().padding(16.dp, 14.dp, 6.dp, 14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Text(
+                    nb.name, Modifier.weight(1f).padding(top = 6.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis
+                )
+                Box {
+                    IconButton({ menu = true }, Modifier.size(32.dp)) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.more))
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.edit_notebook)) },
+                            onClick = { menu = false; onEdit() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (nb.locked) R.string.unlock_notebook else R.string.lock_notebook)) },
+                            onClick = { menu = false; onToggleLock() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.export_pdf)) },
+                            onClick = { menu = false; onExport() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.delete)) },
+                            onClick = { menu = false; onDelete() }
+                        )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (nb.locked) {
-                        Icon(Icons.Default.Lock, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    Text(
-                        pluralStringResource(R.plurals.page_count, info.pageCount, info.pageCount),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+            }
+            Spacer(Modifier.weight(1f))
+            // số trang trong viên thuốc nhỏ
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.08f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (nb.locked) {
+                    Icon(Icons.Default.Lock, null, Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
                 }
+                Text(
+                    pluralStringResource(R.plurals.page_count, info.pageCount, info.pageCount),
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
     }
@@ -273,9 +270,10 @@ private fun SearchResults(hits: List<SearchHit>, query: String, pad: PaddingValu
     ) {
         items(hits, key = { it.note.id }) { h ->
             val body = if (h.note.checklist) fromChecklist(h.note.content) else h.note.content
-            ElevatedCard(
+            Card(
                 Modifier.fillMaxWidth().clickable { onOpen(h) },
-                colors = CardDefaults.elevatedCardColors(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
                     containerColor = noteColor(h.note.color, MaterialTheme.colorScheme.surfaceContainerLow)
                 )
             ) {

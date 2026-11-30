@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.ghichu"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "3.4"
+        versionCode = 8
+        versionName = "3.5"
     }
     // Ký bản release khi có biến môi trường (do GitHub Actions cung cấp từ secrets); không có thì bỏ qua.
     val ksPath = System.getenv("KEYSTORE_PATH")

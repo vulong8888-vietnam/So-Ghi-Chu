@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -182,26 +183,16 @@ private fun PagesScreen(vm: NotesViewModel, notebook: Notebook) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(notebook.name, Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.Edit, stringResource(R.string.edit_notebook), Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = query, onValueChange = vm::setQuery,
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    leadingIcon = { Icon(Icons.Default.Search, null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) IconButton({ vm.setQuery("") }) {
-                            Icon(Icons.Default.Close, stringResource(R.string.clear))
-                        }
-                    },
-                    singleLine = true
-                )
+                SearchPill(query, vm::setQuery, stringResource(R.string.search_hint), { vm.setQuery("") },
+                    Modifier.padding(start = 8.dp))
                 if (labels.isNotEmpty()) {
                     LazyRow(Modifier.padding(start = 8.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(labels) { l ->
@@ -226,7 +217,7 @@ private fun PagesScreen(vm: NotesViewModel, notebook: Notebook) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(pad), state = listState,
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 itemsIndexed(items, key = { _, n -> n.id }) { index, n ->
                     val dragging = dragKey == n.id
@@ -326,9 +317,10 @@ private fun NoteCard(
     var menu by remember { mutableStateOf(false) }
     val q = remember(query) { TextSearch.fold(query.trim()).text }
     val hl = MaterialTheme.colorScheme.tertiaryContainer
-    ElevatedCard(
+    Card(
         modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.elevatedCardColors(containerColor = bg)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = bg)
     ) {
         Row(Modifier.padding(16.dp, 12.dp, 4.dp, 12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -901,21 +893,33 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
                     onUndo = ::undo, onRedo = ::redo
                 )
             } else {
-            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = label, onValueChange = { label = it.take(24).replace("\n", "") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.label_hint)) },
-                    leadingIcon = { Text("#") }
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
+            ) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = label, onValueChange = { label = it.take(24).replace("\n", "") },
+                        singleLine = true, modifier = Modifier.width(150.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        placeholder = { Text(stringResource(R.string.label_hint)) },
+                        leadingIcon = { Text("#") },
+                        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                    )
                     AssistChip(
                         onClick = { showAddImage = true },
                         label = { Text(stringResource(R.string.add_image) + if (images.isNotEmpty()) " (${images.size})" else "") },
                         leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(18.dp)) },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        border = null, shape = RoundedCornerShape(20.dp),
+                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                     )
-                    Spacer(Modifier.width(8.dp))
                     AssistChip(
                         onClick = ::startReminder,
                         label = {
@@ -923,7 +927,8 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
                             else stringResource(R.string.add_reminder))
                         },
                         leadingIcon = { Icon(Icons.Default.Notifications, null, Modifier.size(18.dp)) },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        border = null, shape = RoundedCornerShape(20.dp),
+                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                     )
                     if (reminderAt > 0) {
                         IconButton({ reminderAt = 0 }) {
