@@ -461,6 +461,8 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
     // --- viết tay
     var inkText by rememberSaveable(note.id) { mutableStateOf(note.ink) }
     var drawMode by rememberSaveable { mutableStateOf(vm.consumeStartInDraw()) }
+    // Bảng chọn bút tự ẩn sau khi chọn xong hoặc khi bắt đầu viết; mở lại bằng nút nổi.
+    var penPanel by rememberSaveable { mutableStateOf(true) }
     var tool by rememberSaveable { mutableIntStateOf(TOOL_BALLPOINT) }
     var inkColor by rememberSaveable { mutableIntStateOf(0) }
     var customInk by rememberSaveable { mutableIntStateOf(0xFF6A1B9A.toInt()) }
@@ -489,8 +491,13 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
     val imgDensity = LocalDensity.current.density
     fun addImageFrom(uri: Uri) {
         imgScope.launch {
-            val img = withContext(Dispatchers.IO) { try { PageImages.import(ctx, uri) } catch (_: Exception) { null } }
-            if (img == null) { Toast.makeText(ctx, imgFail, Toast.LENGTH_SHORT).show(); return@launch }
+            val res = withContext(Dispatchers.IO) { runCatching { PageImages.import(ctx, uri) } }
+            val img = res.getOrNull()
+            if (img == null) {
+                val why = res.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: ""
+                Toast.makeText(ctx, "$imgFail\n$why", Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val placed = img.copy(y = scrollState.value / imgDensity + 16f)
             imagesText = encodeImages(decodeImages(imagesText) + placed)
             selImage = placed.file
@@ -517,8 +524,8 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
             val f = File(File(ctx.cacheDir, "camera").apply { mkdirs() }, "cam-${System.currentTimeMillis()}.jpg")
             cameraFile = f.path
             cameraLauncher.launch(FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f))
-        } catch (_: Exception) {
-            Toast.makeText(ctx, imgFail, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(ctx, "$imgFail\n${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -592,6 +599,7 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
     }
     val shapeStart = remember { FloatArray(2) }
     val onInkDown: (Float, Float, Float) -> Unit = { x, y, p ->
+        penPanel = false
         when {
             tool < PEN_COUNT ->
                 liveState.value = LiveStroke(tool, inkColor, penWidth(tool) * sizeMul).also { it.add(x, y, p) }
@@ -714,13 +722,13 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
         ModalBottomSheet(onDismissRequest = { showStyle = false }) {
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.color_title), style = MaterialTheme.typography.titleSmall)
-                ColorRow(color) { color = it }
+                ColorRow(color) { color = it; showStyle = false }
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.paper_title), style = MaterialTheme.typography.titleSmall)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PAPER_NAMES
                         .forEachIndexed { i, res ->
-                            FilterChip(selected = paper == i, onClick = { paper = i }, label = { Text(stringResource(res)) })
+                            FilterChip(selected = paper == i, onClick = { paper = i; showStyle = false }, label = { Text(stringResource(res)) })
                         }
                 OutlinedButton(
                     onClick = { showStyle = false; vm.sharePageImage(draft()) },
@@ -745,7 +753,7 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
                         Icon(Icons.Default.Search, stringResource(R.string.find_in_page),
                             tint = if (findOpen) MaterialTheme.colorScheme.primary else hintColor)
                     }
-                    IconButton({ drawMode = !drawMode; focusManager.clearFocus() }) {
+                    IconButton({ drawMode = !drawMode; if (drawMode) penPanel = true; focusManager.clearFocus() }) {
                         Icon(Icons.Default.Edit, stringResource(R.string.ink_mode),
                             tint = if (drawMode) MaterialTheme.colorScheme.primary else hintColor)
                     }
@@ -882,12 +890,28 @@ private fun EditScreen(vm: NotesViewModel, note: Note) {
                         )
                     }
                 }
+                // Thanh nhỏ nổi khi bảng bút đã ẩn: hoàn tác / làm lại / mở lại bảng bút
+                if (drawMode && !penPanel && liveState.value == null) {
+                    Row(
+                        Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f))
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(::undo, enabled = undoStack.isNotEmpty()) { Text("↶", style = MaterialTheme.typography.titleLarge) }
+                        IconButton(::redo, enabled = redoStack.isNotEmpty()) { Text("↷", style = MaterialTheme.typography.titleLarge) }
+                        IconButton({ penPanel = true }) {
+                            Icon(Icons.Default.Edit, stringResource(R.string.ink_mode), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
             }
 
             // --- thanh công cụ dưới: màu, nhãn, nhắc nhở
             if (drawMode) {
-                PenPanel(
-                    tool, { tool = it }, inkColor, { inkColor = it }, customInk, { customInk = it },
+                if (penPanel) PenPanel(
+                    tool, { tool = it; penPanel = false }, inkColor, { inkColor = it; penPanel = false }, customInk, { customInk = it },
                     sizeMul, { sizeMul = it },
                     canUndo = undoStack.isNotEmpty(), canRedo = redoStack.isNotEmpty(),
                     onUndo = ::undo, onRedo = ::redo

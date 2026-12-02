@@ -9,7 +9,9 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.media.ExifInterface
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -46,17 +48,44 @@ object PageImages {
     fun dir(ctx: Context) = File(ctx.filesDir, "page_images").apply { mkdirs() }
     fun file(ctx: Context, name: String) = File(dir(ctx), File(name).name) // File(name).name chặn "../"
 
-    /** Nhập ảnh từ [uri]; null nếu không đọc được. Gọi ngoài luồng chính. */
-    fun import(ctx: Context, uri: Uri): PageImage? {
+    /** Nhập ảnh từ [uri]; ném lỗi (kèm lý do) nếu không đọc được. Gọi ngoài luồng chính. */
+    fun import(ctx: Context, uri: Uri): PageImage {
+        val decoded = decodeScaled(ctx, uri)
+        // Nền trắng để ảnh PNG trong suốt không bị đen khi lưu JPEG.
+        val out = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
+        Canvas(out).apply { drawColor(Color.WHITE); drawBitmap(decoded, 0f, 0f, null) }
+        decoded.recycle()
+        val name = UUID.randomUUID().toString() + ".jpg"
+        FileOutputStream(file(ctx, name)).use { out.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        val aspect = out.height.toFloat() / out.width
+        out.recycle()
+        return PageImage(name, 16f, 16f, DEFAULT_W, DEFAULT_W * aspect)
+    }
+
+    /** Đọc và thu nhỏ ảnh (cạnh dài ≤ 1600 px), đã xoay đúng chiều. Thử ImageDecoder trước, rồi tới BitmapFactory. */
+    private fun decodeScaled(ctx: Context, uri: Uri): Bitmap {
+        if (Build.VERSION.SDK_INT >= 28) {
+            try {
+                val src = ImageDecoder.createSource(ctx.contentResolver, uri)
+                return ImageDecoder.decodeBitmap(src) { dec, info, _ ->
+                    dec.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val big = max(info.size.width, info.size.height)
+                    if (big > MAX_DIM) {
+                        val s = MAX_DIM.toFloat() / big
+                        dec.setTargetSize((info.size.width * s).toInt().coerceAtLeast(1), (info.size.height * s).toInt().coerceAtLeast(1))
+                    }
+                }
+            } catch (_: Throwable) { /* thử cách cũ bên dưới */ }
+        }
         val cr = ctx.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        (cr.openInputStream(uri) ?: error("Không mở được tệp ảnh")).use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Định dạng ảnh không được hỗ trợ")
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_DIM) sample *= 2
-        var bmp = cr.openInputStream(uri)?.use {
+        val bmp = (cr.openInputStream(uri) ?: error("Không mở được tệp ảnh")).use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: return null
+        } ?: error("Không giải mã được ảnh")
 
         val rot = try {
             cr.openInputStream(uri)?.use {
@@ -68,26 +97,10 @@ object PageImages {
                 }
             } ?: 0f
         } catch (_: Exception) { 0f }
-
-        val m = Matrix()
-        if (rot != 0f) m.postRotate(rot)
-        val big = max(bmp.width, bmp.height)
-        if (big > MAX_DIM) { val s = MAX_DIM.toFloat() / big; m.postScale(s, s) }
-        // Nền trắng để ảnh PNG trong suốt không bị đen khi lưu JPEG.
-        val out = Bitmap.createBitmap(
-            bmp, 0, 0, bmp.width, bmp.height, m, true
-        ).let { rotated ->
-            val flat = Bitmap.createBitmap(rotated.width, rotated.height, Bitmap.Config.ARGB_8888)
-            Canvas(flat).apply { drawColor(Color.WHITE); drawBitmap(rotated, 0f, 0f, null) }
-            if (rotated !== bmp) rotated.recycle()
-            flat
-        }
-        bmp.recycle()
-        val name = UUID.randomUUID().toString() + ".jpg"
-        FileOutputStream(file(ctx, name)).use { out.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-        val aspect = out.height.toFloat() / out.width
-        out.recycle()
-        return PageImage(name, 16f, 16f, DEFAULT_W, DEFAULT_W * aspect)
+        if (rot == 0f) return bmp
+        val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot) }, true)
+        if (rotated !== bmp) bmp.recycle()
+        return rotated
     }
 
     private fun save(ctx: Context, bmp: Bitmap): String {
